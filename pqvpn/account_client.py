@@ -45,7 +45,17 @@ def cert_pin(der: bytes) -> str:
 
 
 def pem_to_der(pem: str) -> bytes:
-    return ssl.PEM_cert_to_DER_cert(pem)
+    # Use only the first certificate: a TLS cert file may be a chain (Let's Encrypt fullchain.pem is leaf +
+    # intermediates), and ssl.PEM_cert_to_DER_cert accepts a single certificate. The leaf is always first, so the
+    # pin is computed over the server's own certificate.
+    begin, end = "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"
+    start = pem.find(begin)
+    if start < 0:
+        raise ValueError("no certificate found in PEM data")
+    stop = pem.find(end, start)
+    if stop < 0:
+        raise ValueError("unterminated certificate in PEM data")
+    return ssl.PEM_cert_to_DER_cert(pem[start:stop + len(end)])
 
 
 class PortalClient:
