@@ -17,9 +17,11 @@ Restart=on-failure
 RestartSec=3
 
 # The server creates the TUN device, routes and (with nat_interface) NAT, so it needs network admin.
-# It runs as root for that; its data files are owned by the pqvpn user, which root can still read/write.
-CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
-AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+# It runs as root for that; its data files are owned by the pqvpn user in a 0700 dir, so root also needs
+# CAP_DAC_OVERRIDE to read them -- restricting the bounding set drops it, and without it root is treated
+# as "other" and cannot even read server.toml (the process crash-loops on EACCES at startup).
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_OVERRIDE
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_OVERRIDE
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
